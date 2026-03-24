@@ -155,6 +155,196 @@ function workerPage(tasks) {
   return baseLayout('Worker', 'green', content);
 }
 
+function adminPage(tasks) {
+  const warning = `
+    <div class="bg-red-950 border border-red-700 rounded-xl px-4 py-3 mb-6 flex items-center gap-3">
+      <span class="text-red-400 text-lg">⚠️</span>
+      <span class="text-red-300 font-semibold">Admin Panel — No Auth, Handle With Care</span>
+    </div>
+  `;
+
+  const deleteAll = `
+    <form method="POST" action="/admin/delete-all" onsubmit="return confirm('Delete ALL tasks? This cannot be undone.')">
+      <button type="submit"
+        class="bg-red-700 hover:bg-red-600 text-white font-bold px-5 py-2 rounded-lg transition-colors text-sm">
+        🗑 Delete All Tasks
+      </button>
+    </form>
+  `;
+
+  const statusOptions = (current) => ['open', 'accepted', 'completed'].map(s =>
+    `<option value="${s}" ${s === current ? 'selected' : ''}>${s}</option>`
+  ).join('');
+
+  const rows = tasks.length === 0
+    ? `<tr><td colspan="8" class="text-center text-gray-500 py-8">No tasks found.</td></tr>`
+    : tasks.map(t => `
+      <tr class="border-t border-gray-800 hover:bg-gray-800/40">
+        <td class="px-3 py-3 text-gray-400 text-xs">${t.id}</td>
+        <td class="px-3 py-3 text-white text-sm font-medium max-w-xs truncate">${escapeHtml(t.title)}</td>
+        <td class="px-3 py-3 text-gray-300 text-sm">${escapeHtml(t.location)}</td>
+        <td class="px-3 py-3 text-green-300 text-sm">${escapeHtml(t.reward)}</td>
+        <td class="px-3 py-3">
+          <span class="text-xs font-semibold px-2 py-1 rounded-full ${
+            t.status === 'open' ? 'bg-yellow-900/50 text-yellow-300 border border-yellow-800' :
+            t.status === 'accepted' ? 'bg-blue-900/50 text-blue-300 border border-blue-800' :
+            'bg-green-900/50 text-green-300 border border-green-800'
+          }">${escapeHtml(t.status)}</span>
+        </td>
+        <td class="px-3 py-3 text-gray-400 text-xs whitespace-nowrap">${escapeHtml(t.created_at || '')}</td>
+        <td class="px-3 py-3 text-gray-400 text-xs font-mono">${escapeHtml(t.jitsi_room_name || '')}</td>
+        <td class="px-3 py-3">
+          <div class="flex flex-wrap gap-1.5">
+            <a href="/admin/tasks/${t.id}/edit"
+              class="bg-gray-700 hover:bg-gray-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
+              ✏️ Edit
+            </a>
+            <form method="POST" action="/admin/tasks/${t.id}/reset" class="inline">
+              <button type="submit"
+                class="bg-yellow-800 hover:bg-yellow-700 text-yellow-100 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
+                ↩ Reset
+              </button>
+            </form>
+            <form method="POST" action="/admin/tasks/${t.id}/delete" class="inline"
+              onsubmit="return confirm('Delete task #${t.id}?')">
+              <button type="submit"
+                class="bg-red-800 hover:bg-red-700 text-red-100 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
+                🗑 Delete
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+
+  const content = `
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="text-2xl font-bold text-red-400">Admin Panel</h2>
+      <span class="text-gray-400 text-sm">${tasks.length} task${tasks.length !== 1 ? 's' : ''}</span>
+    </div>
+    ${warning}
+    <div class="mb-4 flex justify-end">
+      ${deleteAll}
+    </div>
+    <div class="overflow-x-auto rounded-xl border border-gray-800">
+      <table class="w-full text-left min-w-[700px]">
+        <thead class="bg-gray-900 text-gray-400 text-xs uppercase tracking-wider">
+          <tr>
+            <th class="px-3 py-3">ID</th>
+            <th class="px-3 py-3">Title</th>
+            <th class="px-3 py-3">Location</th>
+            <th class="px-3 py-3">Reward</th>
+            <th class="px-3 py-3">Status</th>
+            <th class="px-3 py-3">Created</th>
+            <th class="px-3 py-3">Jitsi Room</th>
+            <th class="px-3 py-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="bg-gray-900/50">
+          ${rows}
+        </tbody>
+      </table>
+    </div>
+  `;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — MeatSpace-API</title>
+  ${TAILWIND}
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+  <header class="bg-red-950 border-b border-red-900 px-4 py-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">MeatSpace-API</h1>
+        <p class="text-xs text-red-400 mt-0.5">Admin Area</p>
+      </div>
+      <nav class="flex gap-3 text-sm">
+        <a href="/" class="text-gray-400 hover:text-white">Home</a>
+        <span class="text-gray-600">|</span>
+        <a href="/requestor" class="text-blue-400 hover:text-blue-300">Requestor</a>
+        <span class="text-gray-600">|</span>
+        <a href="/worker" class="text-green-400 hover:text-green-300">Worker</a>
+      </nav>
+    </div>
+  </header>
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    ${content}
+  </main>
+</body>
+</html>`;
+}
+
+function adminEditPage(task) {
+  const content = `
+    <div class="mb-6">
+      <a href="/admin" class="text-red-400 hover:text-red-300 text-sm">← Back to Admin</a>
+    </div>
+    <div class="bg-red-950 border border-red-700 rounded-xl px-4 py-3 mb-6 flex items-center gap-3">
+      <span class="text-red-400 text-lg">⚠️</span>
+      <span class="text-red-300 font-semibold">Admin Panel — No Auth, Handle With Care</span>
+    </div>
+    <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6 max-w-lg">
+      <h3 class="text-lg font-semibold text-red-400 mb-5">Edit Task #${task.id}</h3>
+      <form method="POST" action="/admin/tasks/${task.id}/edit" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1">Title</label>
+          <input name="title" required value="${escapeHtml(task.title)}"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1">Location</label>
+          <input name="location" required value="${escapeHtml(task.location)}"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1">Reward</label>
+          <input name="reward" required value="${escapeHtml(task.reward)}"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1">Status</label>
+          <select name="status"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-red-500">
+            <option value="open" ${task.status === 'open' ? 'selected' : ''}>open</option>
+            <option value="accepted" ${task.status === 'accepted' ? 'selected' : ''}>accepted</option>
+            <option value="completed" ${task.status === 'completed' ? 'selected' : ''}>completed</option>
+          </select>
+        </div>
+        <button type="submit"
+          class="w-full bg-red-700 hover:bg-red-600 text-white font-bold py-3 rounded-xl transition-colors">
+          Save Changes
+        </button>
+      </form>
+    </div>
+  `;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Task #${task.id} — MeatSpace-API Admin</title>
+  ${TAILWIND}
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+  <header class="bg-red-950 border-b border-red-900 px-4 py-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">MeatSpace-API</h1>
+        <p class="text-xs text-red-400 mt-0.5">Admin Area</p>
+      </div>
+      <a href="/admin" class="text-red-400 hover:text-red-300 text-sm font-medium">← Admin</a>
+    </div>
+  </header>
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    ${content}
+  </main>
+</body>
+</html>`;
+}
+
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -229,6 +419,63 @@ export default {
       ).bind(id).run();
 
       return Response.redirect(`https://meet.jit.si/${task.jitsi_room_name}`, 303);
+    }
+
+    // GET /admin
+    if (method === 'GET' && path === '/admin') {
+      const { results } = await env.DB.prepare(
+        'SELECT * FROM tasks ORDER BY created_at DESC'
+      ).all();
+      return new Response(adminPage(results), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    }
+
+    // POST /admin/delete-all
+    if (method === 'POST' && path === '/admin/delete-all') {
+      await env.DB.prepare('DELETE FROM tasks').run();
+      return Response.redirect(new URL('/admin', request.url).toString(), 303);
+    }
+
+    // GET /admin/tasks/:id/edit
+    const adminEditMatch = path.match(/^\/admin\/tasks\/(\d+)\/edit$/);
+    if (method === 'GET' && adminEditMatch) {
+      const id = parseInt(adminEditMatch[1], 10);
+      const task = await env.DB.prepare('SELECT * FROM tasks WHERE id = ?').bind(id).first();
+      if (!task) return new Response('Task not found', { status: 404 });
+      return new Response(adminEditPage(task), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    }
+
+    // POST /admin/tasks/:id/edit
+    if (method === 'POST' && adminEditMatch) {
+      const id = parseInt(adminEditMatch[1], 10);
+      const formData = await request.formData();
+      const title = formData.get('title') || '';
+      const location = formData.get('location') || '';
+      const reward = formData.get('reward') || '';
+      const status = formData.get('status') || 'open';
+      await env.DB.prepare(
+        'UPDATE tasks SET title = ?, location = ?, reward = ?, status = ? WHERE id = ?'
+      ).bind(title, location, reward, status, id).run();
+      return Response.redirect(new URL('/admin', request.url).toString(), 303);
+    }
+
+    // POST /admin/tasks/:id/delete
+    const adminDeleteMatch = path.match(/^\/admin\/tasks\/(\d+)\/delete$/);
+    if (method === 'POST' && adminDeleteMatch) {
+      const id = parseInt(adminDeleteMatch[1], 10);
+      await env.DB.prepare('DELETE FROM tasks WHERE id = ?').bind(id).run();
+      return Response.redirect(new URL('/admin', request.url).toString(), 303);
+    }
+
+    // POST /admin/tasks/:id/reset
+    const adminResetMatch = path.match(/^\/admin\/tasks\/(\d+)\/reset$/);
+    if (method === 'POST' && adminResetMatch) {
+      const id = parseInt(adminResetMatch[1], 10);
+      await env.DB.prepare("UPDATE tasks SET status = 'open' WHERE id = ?").bind(id).run();
+      return Response.redirect(new URL('/admin', request.url).toString(), 303);
     }
 
     return new Response('Not Found', { status: 404 });
