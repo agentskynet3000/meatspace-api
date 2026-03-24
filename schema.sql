@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS tasks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  location TEXT NOT NULL,
+  reward TEXT NOT NULL,
+  status TEXT DEFAULT 'open',
+  jitsi_room_name TEXT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
